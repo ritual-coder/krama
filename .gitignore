@@ -1,0 +1,27 @@
+# SwiftPM & Xcode build outputs
+.build/
+.swiftpm/
+*.xcodeproj
+*.xcworkspace
+DerivedData/
+dist/
+*.dmg
+*.app/
+
+# macOS & editor noise
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+*.swp
+*~
+.vscode/
+.idea/
+
+# Vendored download cache (re-fetched on demand by Scripts/update-dep.sh)
+Vendor/_downloads/
+
+# Local agent / scratch configs
+.claude/
+.mcp.json
+*.log

@@ -1,0 +1,46 @@
+#include "Library/TextureTransform.metal"
+
+typedef struct {
+    float4 position [[position]];
+    float3 eye;
+    float3 normal;
+} MatCapVertexData;
+
+typedef struct {
+    float4 color; // color
+    float4x4 textureTransform;
+} MatCapUniforms;
+
+vertex MatCapVertexData matCapVertex(
+    Vertex in [[stage_in]],
+    // inject instancing args
+    ushort amp_id [[amplification_id]],
+    constant VertexUniforms *vertexUniforms [[buffer(VertexBufferVertexUniforms)]]) {
+#if INSTANCING
+    const float4x4 modelViewMatrix =
+        vertexUniforms[amp_id].viewMatrix * instanceUniforms[instanceID].modelMatrix;
+#else
+    const float4x4 modelViewMatrix = vertexUniforms[amp_id].modelViewMatrix;
+#endif
+
+    const float4 screenSpaceNormal = modelViewMatrix * float4(SATIN_SKIN_NORMAL(in), 0.0);
+    const float4 worldPosition = modelViewMatrix * SATIN_SKIN_POSITION(in);
+    const float3 eye = normalize(worldPosition.xyz);
+
+    MatCapVertexData out;
+    out.position = vertexUniforms[amp_id].projectionMatrix * worldPosition;
+    out.eye = eye;
+    out.normal = screenSpaceNormal.xyz;
+    return out;
+}
+
+fragment half4 matCapFragment(
+    MatCapVertexData in [[stage_in]],
+    constant MatCapUniforms &uniforms [[buffer(FragmentBufferMaterialUniforms)]],
+    texture2d<float> tex [[texture(FragmentTextureCustom0)]],
+    sampler texSampler [[sampler(FragmentSamplerCustom0)]]) {
+    const float3 r = reflect(in.eye, normalize(in.normal));
+    const float m = 2.0 * sqrt(pow(r.x, 2.0) + pow(r.y, 2.0) + pow(r.z + 1.0, 2.0));
+    const float2 uv = applyTextureTransform(r.xy / m + 0.5, uniforms.textureTransform);
+    return half4(uniforms.color * tex.sample(texSampler, uv));
+}

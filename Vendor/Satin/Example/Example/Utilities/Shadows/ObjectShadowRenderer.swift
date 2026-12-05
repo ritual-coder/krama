@@ -1,0 +1,274 @@
+//
+//  ObjectShadowRenderer.swift
+//  Example
+//
+//  Created by Reza Ali on 3/22/23.
+//  Copyright © 2023 Hi-Rez. All rights reserved.
+//
+
+import Combine
+import Foundation
+import Metal
+import MetalPerformanceShaders
+import Satin
+
+final class ShadowPostProcessEncoder: PostProcessEncoder {
+    class ShadowPostMaterial: SourceMaterial {
+        public unowned var colorTexture: MTLTexture? {
+            didSet {
+                set(colorTexture, index: FragmentTextureIndex.Custom0)
+            }
+        }
+
+        public unowned var depthTexture: MTLTexture? {
+            didSet {
+                set(depthTexture, index: FragmentTextureIndex.Custom1)
+            }
+        }
+
+        required init(context: Context) {
+            super.init(context: context, pipelinesURL: Bundle.main.resourceURL!
+                .appendingPathComponent("Assets")
+                .appendingPathComponent("Shared")
+                .appendingPathComponent("Pipelines")
+            )
+            blending = .alpha
+        }
+
+        required init(from _: Decoder) throws {
+            fatalError("init(from:) has not been implemented")
+        }
+    }
+
+    public unowned var colorTexture: MTLTexture? {
+        didSet {
+            if let material = mesh.material as? ShadowPostMaterial {
+                material.colorTexture = colorTexture
+            }
+        }
+    }
+
+    public unowned var depthTexture: MTLTexture? {
+        didSet {
+            if let material = mesh.material as? ShadowPostMaterial {
+                material.depthTexture = depthTexture
+            }
+        }
+    }
+
+    public init(context: Context) {
+        super.init(label: "Shadow Post Processor", context: context, material: ShadowPostMaterial(context: context), clearColor: .zero)
+    }
+}
+
+final class ObjectShadowRenderer {
+    private var context: Context
+    private var object: Object
+    private var container: Object
+    private var scene: Object
+    private var catcher: Mesh
+
+    var resolution: Int {
+        didSet {
+            if oldValue != resolution {
+                _updateTexture = true
+            }
+        }
+    }
+
+    var padding: Float
+    var blurRadius: Float {
+        didSet {
+            if oldValue != blurRadius {
+                _updateBlur = true
+            }
+        }
+    }
+
+    var near: Float
+    var far: Float
+    var color: simd_float4
+
+    private var camera: OrthographicCamera
+    private var renderer: RenderEncoder
+    private var processor: ShadowPostProcessEncoder
+
+    public private(set) var texture: MTLTexture?
+    public private(set) var renderTexture: MTLTexture?
+    private var _updateTexture = true
+
+    private var blurFilter: MPSImageGaussianBlur?
+    private var _updateBlur = true
+
+    var materialCache: [Object: Material] = [:]
+
+    lazy var material = BasicColorMaterial(context: context, color: .one, blending: .alpha)
+
+    init(context: Context,
+         object: Object,
+         container: Object,
+         scene: Object,
+         catcher: Mesh,
+         resolution: Int = 512,
+         padding: Float = 0.175,
+         blurRadius: Float = 16.0,
+         near: Float = 0.0001,
+         far: Float = 5.0,
+         color: simd_float4 = simd_make_float4(1.0, 1.0, 1.0, 0.875))
+    {
+        self.context = context
+        self.object = object
+        self.container = container
+        self.scene = scene
+        self.catcher = catcher
+        self.resolution = resolution
+        self.padding = padding
+        self.blurRadius = blurRadius
+        self.near = near
+        self.far = far
+        self.color = color
+
+        renderer = RenderEncoder(context: context, clearColor: .zero, depthStoreAction: .store, frameBufferOnly: false)
+        renderer.label = "Object Shadow RenderEncoder"
+
+        processor = ShadowPostProcessEncoder(context: Context(device: context.device, sampleCount: 1, colorPixelFormat: .rgba16Float))
+        camera = OrthographicCamera(context: context)
+
+        let size = (Float(resolution), Float(resolution))
+        renderer.resize(size)
+        processor.resize(size: size, scaleFactor: 1)
+
+        update()
+    }
+
+    public func update(frame: FrameTime, commandBuffer: MTLCommandBuffer) throws {
+        update()
+
+        let finalScene = Object(context: context, label: "Shadow Scene")
+        let renderables = getRenderables(object, true, false)
+        materialCache.removeAll(keepingCapacity: true)
+
+        for renderable in renderables {
+            if let object = renderable as? Object {
+                materialCache[object] = renderable.material
+                renderable.material = material
+                finalScene.attach(object)
+            }
+        }
+
+        let rpd = MTLRenderPassDescriptor()
+        rpd.renderTargetWidth = resolution
+        rpd.renderTargetHeight = resolution
+        try renderer.draw(
+            frame: frame,
+            renderPassDescriptor: rpd,
+            commandBuffer: commandBuffer,
+            scene: finalScene,
+            camera: camera
+        )
+
+        if let renderTexture = renderTexture, let texture = texture {
+            let srpd = MTLRenderPassDescriptor()
+            srpd.renderTargetWidth = resolution
+            srpd.renderTargetHeight = resolution
+            srpd.colorAttachments[0].texture = renderTexture
+            processor.colorTexture = renderer.colorTexture
+            processor.depthTexture = renderer.depthTexture
+            processor.mesh.material?.set("Near Far", [camera.near, camera.far])
+            processor.mesh.material?.set("Color", color)
+            try processor.draw(frame: frame, renderPassDescriptor: srpd, commandBuffer: commandBuffer)
+
+            if let blurFilter = blurFilter {
+                blurFilter.encode(
+                    commandBuffer: commandBuffer,
+                    sourceTexture: renderTexture,
+                    destinationTexture: texture
+                )
+            }
+
+            if let material = catcher.material as? BasicTextureMaterial {
+                material.texture = texture
+            }
+        }
+
+        for renderable in renderables {
+            if let object = renderable as? Object {
+                renderable.material = materialCache[object]
+            }
+        }
+    }
+
+    private func update() {
+        updateCamera()
+        updateTexture()
+        updateBlur()
+
+        object.update()
+    }
+
+    private func updateCamera() {
+        let objectBounds = object.worldBounds
+        let objectSize = objectBounds.size
+        let objectCenter = objectBounds.center
+        let size = max(objectSize.x, objectSize.z)
+
+        camera.position = objectCenter
+        camera.position.y = container.position.y
+        camera.orientation = container.orientation
+        camera.orientation *= simd_quatf(angle: Float.pi * 0.5, axis: Satin.worldRightDirection)
+        camera.update(
+            left: -size * 0.5 - padding,
+            right: size * 0.5 + padding,
+            bottom: -size * 0.5 - padding,
+            top: size * 0.5 + padding,
+            near: near,
+            far: far
+        )
+
+        catcher.worldPosition = objectCenter
+        catcher.position.y = .zero
+        catcher.scale = .init(repeating: size + padding * 2.0)
+        camera.update()
+    }
+
+    private func updateTexture() {
+        guard _updateTexture else { return }
+        texture = createTexture(
+            device: context.device,
+            width: resolution,
+            height: resolution,
+            pixelFormat: .rgba16Float
+        )
+
+        renderTexture = createTexture(
+            device: context.device,
+            width: resolution,
+            height: resolution,
+            pixelFormat: .rgba16Float
+        )
+
+        _updateTexture = false
+    }
+
+    private func updateBlur() {
+        guard _updateBlur, blurRadius > 0 else { return }
+        blurFilter = MPSImageGaussianBlur(device: context.device, sigma: blurRadius)
+        _updateBlur = false
+    }
+
+    private func createTexture(device: MTLDevice, width: Int, height: Int, pixelFormat: MTLPixelFormat) -> MTLTexture? {
+        guard width > 0, height > 0 else { return nil }
+        let descriptor = MTLTextureDescriptor()
+        descriptor.pixelFormat = pixelFormat
+        descriptor.width = width
+        descriptor.height = height
+        descriptor.sampleCount = 1
+        descriptor.textureType = .type2D
+        descriptor.usage = [.renderTarget, .shaderRead, .shaderWrite]
+        descriptor.storageMode = .private
+        descriptor.resourceOptions = .storageModePrivate
+        guard let texture = device.makeTexture(descriptor: descriptor) else { return nil }
+        texture.label = "Shadow Render Target"
+        return texture
+    }
+}

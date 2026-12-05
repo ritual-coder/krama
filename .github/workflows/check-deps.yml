@@ -1,0 +1,91 @@
+name: Check Dependencies
+
+on:
+  schedule:
+    # Every Monday at 09:00 UTC
+    - cron: "0 9 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  audit-dependencies:
+    name: Audit Pinned Dependencies
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Run dependency audit
+        id: audit
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set +e
+          ./Scripts/check-deps.sh --markdown > dep-report.md
+          RC=$?
+          ./Scripts/check-deps.sh --json > dep-report.json
+          set -e
+          cat dep-report.md
+          echo "exit_code=$RC" >> "$GITHUB_OUTPUT"
+
+      - name: Open or update GitHub Issue when updates exist
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const reportMd = fs.readFileSync('dep-report.md', 'utf8');
+            const reportJson = JSON.parse(fs.readFileSync('dep-report.json', 'utf8'));
+            const title = 'Dependency Updates Available';
+            const needsAction = (reportJson.outdated_count || 0) > 0 || (reportJson.drift_count || 0) > 0;
+
+            const { data: issues } = await github.rest.issues.listForRepo({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              state: 'open',
+              creator: 'github-actions[bot]',
+              per_page: 50,
+            });
+            const existing = issues.find(i => i.title === title);
+
+            if (!needsAction) {
+              if (existing) {
+                await github.rest.issues.createComment({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  issue_number: existing.number,
+                  body: 'All tagged dependencies are now up to date with `Vendor/DEPS.json`. Closing automatically.'
+                });
+                await github.rest.issues.update({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  issue_number: existing.number,
+                  state: 'closed'
+                });
+              }
+              return;
+            }
+
+            const body = [
+              reportMd,
+              '',
+              `_Automated weekly audit via \`Scripts/check-deps.sh\` against \`Vendor/DEPS.json\`._`
+            ].join('\n');
+
+            if (existing) {
+              await github.rest.issues.update({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: existing.number,
+                body
+              });
+            } else {
+              await github.rest.issues.create({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                title,
+                body
+              });
+            }

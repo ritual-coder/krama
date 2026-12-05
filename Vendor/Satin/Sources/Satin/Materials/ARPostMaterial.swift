@@ -1,0 +1,66 @@
+//
+//  ARPostMaterial.swift
+//
+//
+//  Created by Reza Ali on 1/24/24.
+//
+
+import Metal
+import simd
+
+public class ARPostMaterial: Material {
+    override open var lightingModel: LightingModel { .unlit }
+    public var contentTexture: MTLTexture? {
+        get { texture(at: .Custom0) }
+        set { set(newValue, index: FragmentTextureIndex.Custom0) }
+    }
+
+    public var cameraGrainTexture: MTLTexture? {
+        get { texture(at: .Custom1) }
+        set { set(newValue, index: FragmentTextureIndex.Custom1) }
+    }
+
+    public var contentTextureTransform: simd_float4x4 {
+        get {
+            get("Content Texture Transform", as: Float4x4Parameter.self)?.value ?? matrix_identity_float4x4
+        }
+        set {
+            set("Content Texture Transform", newValue)
+        }
+    }
+
+    /// Seconds that drive the camera grain, set by the owner from the frame's time.
+    public var time: TimeInterval = 0
+
+    init(context: Context, contentTexture: MTLTexture? = nil, cameraGrainTexture: MTLTexture? = nil) {
+        super.init(context: context)
+        self.contentTexture = contentTexture
+        self.cameraGrainTexture = cameraGrainTexture
+        configure()
+    }
+
+    public required init(context: Context) {
+        super.init(context: context)
+        configure()
+    }
+
+    public required init(from decoder: Decoder) throws {
+        try super.init(from: decoder)
+        configure()
+    }
+
+    private func configure() {
+        blending = .alpha
+        if get("Content Texture Transform") == nil {
+            set("Content Texture Transform", matrix_identity_float4x4)
+        }
+    }
+
+    override public func update() {
+        set("Time", Float(time))
+        if let cameraGrainTexture {
+            set("Grain Size", simd_make_float2(Float(cameraGrainTexture.width), Float(cameraGrainTexture.height)))
+        }
+        super.update()
+    }
+}

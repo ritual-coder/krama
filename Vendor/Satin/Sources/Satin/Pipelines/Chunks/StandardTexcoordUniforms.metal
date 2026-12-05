@@ -1,0 +1,9 @@
+float4x4 baseColorTexcoordTransform;
+float4x4 emissiveTexcoordTransform;
+float4x4 roughnessTexcoordTransform;
+float4x4 metallicTexcoordTransform;
+float4x4 specularTexcoordTransform;
+float4x4 normalTexcoordTransform;
+float4x4 occlusionTexcoordTransform;
+float4x4 reflectionTexcoordTransform;
+float4x4 irradianceTexcoordTransform;

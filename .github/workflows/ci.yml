@@ -1,0 +1,34 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    name: Build & Test (macOS Apple Silicon)
+    runs-on: macos-15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Verify Swift toolchain
+        run: swift --version
+
+      - name: Validate dependency manifest (offline)
+        run: ./Scripts/check-deps.sh --offline
+
+      - name: Build krama
+        run: swift build --product krama
+
+      - name: Build krm CLI
+        run: swift build --product krm
+
+      - name: Run unit tests
+        run: swift test --no-parallel
