@@ -61,9 +61,9 @@ cd "$REPO_ROOT"
 # Use swiftbuild when available so SwiftPM generates proper macOS app-bundle resource
 # accessors (looking inside Krama.app/Contents/Resources/<Name>.bundle) instead of the
 # deprecated native/llbuild flat accessor that crashes inside .app bundles.
-BUILD_SYS_ARGS=()
+BUILD_SYS_ARGS=(--arch "$ARCH")
 if swift build --help 2>&1 | grep -q -- "--build-system"; then
-  BUILD_SYS_ARGS=(--build-system swiftbuild)
+  BUILD_SYS_ARGS=(--build-system swiftbuild --arch "$ARCH")
 fi
 
 if [[ "$SKIP_BUILD" -eq 0 ]]; then
