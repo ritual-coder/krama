@@ -6,24 +6,35 @@ import SwiftUI
 @MainActor
 enum KramaBrandAssets {
     static let appIcon: NSImage? = {
-        let candidates: [URL?] = [
+        let mainCandidates: [URL?] = [
+            Bundle.main.url(forResource: "AppIcon", withExtension: "png"),
+            Bundle.main.url(forResource: "Krama", withExtension: "icns"),
+        ]
+        for url in mainCandidates.compactMap({ $0 }) {
+            if let img = NSImage(contentsOf: url) { return img }
+        }
+        let moduleCandidates: [URL?] = [
             Bundle.module.url(forResource: "AppIcon", withExtension: "png", subdirectory: "Resources"),
             Bundle.module.url(forResource: "Krama", withExtension: "icns", subdirectory: "Resources"),
-            Bundle.main.url(forResource: "Krama", withExtension: "icns"),
-            Bundle.main.url(forResource: "AppIcon", withExtension: "png"),
+            Bundle.module.url(forResource: "AppIcon", withExtension: "png"),
+            Bundle.module.url(forResource: "Krama", withExtension: "icns"),
         ]
-        for url in candidates.compactMap({ $0 }) {
+        for url in moduleCandidates.compactMap({ $0 }) {
             if let img = NSImage(contentsOf: url) { return img }
         }
         return nil
     }()
 
     static let logoMark: NSImage? = {
-        let candidates: [URL?] = [
+        if let url = Bundle.main.url(forResource: "KramaMark", withExtension: "png"),
+           let img = NSImage(contentsOf: url) {
+            return img
+        }
+        let moduleCandidates: [URL?] = [
             Bundle.module.url(forResource: "KramaMark", withExtension: "png", subdirectory: "Resources"),
-            Bundle.main.url(forResource: "KramaMark", withExtension: "png"),
+            Bundle.module.url(forResource: "KramaMark", withExtension: "png"),
         ]
-        for url in candidates.compactMap({ $0 }) {
+        for url in moduleCandidates.compactMap({ $0 }) {
             if let img = NSImage(contentsOf: url) { return img }
         }
         return appIcon
@@ -33,7 +44,7 @@ enum KramaBrandAssets {
         if let v = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String, !v.isEmpty {
             return v
         }
-        return "0.1.1"
+        return "0.1.2"
     }()
 
     static let gpuName: String = {

@@ -58,14 +58,22 @@ echo "==> Packaging Krama v${VERSION} (${ARCH})"
 
 cd "$REPO_ROOT"
 
-if [[ "$SKIP_BUILD" -eq 0 ]]; then
-  echo "==> Building Release krama binary..."
-  swift build -c release --product krama
-  echo "==> Building Release krm CLI binary..."
-  swift build -c release --product krm
+# Use swiftbuild when available so SwiftPM generates proper macOS app-bundle resource
+# accessors (looking inside Krama.app/Contents/Resources/<Name>.bundle) instead of the
+# deprecated native/llbuild flat accessor that crashes inside .app bundles.
+BUILD_SYS_ARGS=()
+if swift build --help 2>&1 | grep -q -- "--build-system"; then
+  BUILD_SYS_ARGS=(--build-system swiftbuild)
 fi
 
-BIN_DIR="$(swift build -c release --show-bin-path)"
+if [[ "$SKIP_BUILD" -eq 0 ]]; then
+  echo "==> Building Release krama binary (${BUILD_SYS_ARGS[*]:-default})..."
+  swift build "${BUILD_SYS_ARGS[@]}" -c release --product krama
+  echo "==> Building Release krm CLI binary (${BUILD_SYS_ARGS[*]:-default})..."
+  swift build "${BUILD_SYS_ARGS[@]}" -c release --product krm
+fi
+
+BIN_DIR="$(swift build "${BUILD_SYS_ARGS[@]}" -c release --show-bin-path)"
 KRAMA_BIN="$BIN_DIR/krama"
 KRM_BIN="$BIN_DIR/krm"
 
@@ -101,6 +109,19 @@ for bundle in "$BIN_DIR"/*.bundle; do
   cp -R "$bundle" "$APP_DIR/Contents/Resources/"
 done
 shopt -u nullglob
+
+# Guard against broken native/llbuild Bundle.module paths inside packaged .app bundles.
+for required in Krama_KramaApp.bundle Satin_Satin.bundle; do
+  if [[ ! -d "$APP_DIR/Contents/Resources/$required" ]]; then
+    echo "Error: missing required resource bundle $required in $APP_DIR/Contents/Resources" >&2
+    exit 1
+  fi
+done
+if strings "$APP_DIR/Contents/MacOS/krama" | grep -q "could not load resource bundle:"; then
+  echo "Error: krama was built with legacy llbuild Bundle.module lookup that fails inside .app bundles." >&2
+  echo "Rebuild with --build-system swiftbuild." >&2
+  exit 1
+fi
 
 printf 'APPL????' > "$APP_DIR/Contents/PkgInfo"
 

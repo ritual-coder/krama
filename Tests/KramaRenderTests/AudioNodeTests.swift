@@ -41,7 +41,11 @@ func makeTone(at url: URL, frequency: Double) throws {
     #expect(node.isMuted)
 
     let deadline = Date().addingTimeInterval(8)
-    while (node.bands.max() ?? 0) == 0, Date() < deadline { try await Task.sleep(for: .milliseconds(20)) }
+    while Date() < deadline {
+        let hasSignal = (node.bands.max() ?? 0) > 0.7 && abs((node.signals["rms"] ?? 0) - 0.354) < 0.05
+        if hasSignal { break }
+        try await Task.sleep(for: .milliseconds(25))
+    }
     let bands = node.bands
     let loudest = try #require(bands.indices.max { bands[$0] < bands[$1] })
     // Band b starts at 20 * 1000^(b/64) Hz, so 1 kHz falls in band 36.

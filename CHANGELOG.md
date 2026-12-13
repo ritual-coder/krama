@@ -2,6 +2,14 @@
 
 All notable changes to Krama are documented here.
 
+## [0.1.2] — App Bundle Resource Lookup Fix
+
+### Fixes
+- Fixed launch crash inside GitHub Actions-built `Krama.app` bundles caused by SwiftPM's legacy `native` build system generating a `Bundle.module` accessor that didn't search `Krama.app/Contents/Resources/`.
+- `Scripts/package-dmg.sh` now forces `--build-system swiftbuild` and verifies proper macOS `.bundle` lookup before packaging `.dmg` releases (protecting both `Krama_KramaApp.bundle` and `Satin_Satin.bundle`).
+- `KramaBrandAssets` now resolves app icons directly from `Bundle.main` first before falling back to `Bundle.module`.
+- Stabilized `AudioNodeTests` RMS settle wait on headless CI VMs.
+
 ## [0.1.1] — Dependency Updates & Swift 6.3 / CI Polish
 
 ### Updates & Compatibility
