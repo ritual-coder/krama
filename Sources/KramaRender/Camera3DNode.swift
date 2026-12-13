@@ -390,12 +390,11 @@ public final class Camera3DNode: CanvasNode, StatusBadgeProviding, DefaultValueP
     private static func catmullRom(_ p0: SIMD3<Float>, _ p1: SIMD3<Float>, _ p2: SIMD3<Float>, _ p3: SIMD3<Float>, t: Float) -> SIMD3<Float> {
         let t2 = t * t
         let t3 = t2 * t
-        return 0.5 * (
-            (2.0 * p1)
-            + (-p0 + p2) * t
-            + (2.0 * p0 - 5.0 * p1 + 4.0 * p2 - p3) * t2
-            + (-p0 + 3.0 * p1 - 3.0 * p2 + p3) * t3
-        )
+        let c0: SIMD3<Float> = 2.0 * p1
+        let c1: SIMD3<Float> = (p2 - p0) * t
+        let c2: SIMD3<Float> = (2.0 * p0 - 5.0 * p1 + 4.0 * p2 - p3) * t2
+        let c3: SIMD3<Float> = (-p0 + 3.0 * p1 - 3.0 * p2 + p3) * t3
+        return 0.5 * (c0 + c1 + c2 + c3)
     }
 
     private func evaluateSplinePosition(at uRaw: Double, center: SIMD3<Float>) -> SIMD3<Float> {
