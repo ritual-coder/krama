@@ -545,7 +545,7 @@ extension CanvasView {
               let resolved = resolveParam(nodeID, param) else { return }
         let spec = resolved.spec
 
-        if spec.kind == .color, resolved.channel == nil, case .string(let hex) = value, let rgb = RGBColor(hex: hex) {
+        if spec.kind == .color, resolved.channel == nil, case .string(let hex) = value, let rgb = KramaCore.RGBColor(hex: hex) {
             let channels: [(String, Double)] = [("r", rgb.r), ("g", rgb.g), ("b", rgb.b), ("a", rgb.a)]
             for (ch, v) in channels {
                 let addr = Bus.nodeAddress(nodeName, "\(spec.name).\(ch)")
@@ -1085,7 +1085,7 @@ extension CanvasView {
                 nodeName = try addPhase7Node(kind: "mask", name: stage.target.isEmpty ? nil : stage.target)
             case .color:
                 let target = stage.target.trimmingCharacters(in: .whitespacesAndNewlines)
-                let isHex = RGBColor(hex: target) != nil
+                let isHex = KramaCore.RGBColor(hex: target) != nil
                 nodeName = try addPhase7Node(kind: "color", name: (target.isEmpty || isHex) ? nil : target)
                 if isHex, stage.flags["color"] == nil {
                     _ = try edit(nodeName, "color", target)

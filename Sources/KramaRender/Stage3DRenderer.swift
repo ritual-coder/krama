@@ -683,7 +683,7 @@ public final class Stage3DRenderer {
         showGrid: Bool,
         showAxes: Bool,
         backgroundHex: String,
-        accentColor: RGBColor,
+        accentColor: KramaCore.RGBColor,
         fourView: Bool = false,
         on commandBuffer: MTLCommandBuffer
     ) {

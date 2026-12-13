@@ -4395,7 +4395,7 @@ extension AppDelegate {
                     if let item = view.moodboard.item(matching: q) {
                         if !item.palette.isEmpty { palette.append(contentsOf: item.palette) }
                         else if let hex = item.colorHex { palette.append(hex) }
-                    } else if RGBColor(hex: q) != nil {
+                    } else if KramaCore.RGBColor(hex: q) != nil {
                         palette.append(q)
                     }
                 }

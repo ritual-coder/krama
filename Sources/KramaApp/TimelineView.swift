@@ -1608,7 +1608,7 @@ struct TimelineView: View {
     }
 
     private func swiftUIColor(_ hex: String) -> Color {
-        if let rgb = RGBColor(hex: hex) {
+        if let rgb = KramaCore.RGBColor(hex: hex) {
             return Color(red: rgb.r, green: rgb.g, blue: rgb.b)
         }
         return ui.accent
