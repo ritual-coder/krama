@@ -8,12 +8,12 @@
       "strategy": "tag_prefix",
       "tag_prefix": "vt-",
       "strip_prefix": "vt-",
-      "pinned": "1.0.2",
-      "sha256": "15477209ce86ad1c944f217e925c84acf796ecc51aba7a935aaa1a7769890bd6",
+      "pinned": "1.1.0",
+      "sha256": "b5f38b438b152a9814ecb17b97b8303e61a56533613034f4486af4395def236a",
       "minisign_pubkey": "RWQlAjJC23149WL2sEpT/l0QKy7hMIFhYdQOFy0Z7z7PbneUgvlsnYcV",
       "vendor_path": "Vendor/ghostty-vt.xcframework",
       "license": "MIT",
-      "download_url": "https://release.files.ghostty.org/vt-{version}/libghostty-vt-xcframework.zip",
+      "download_url": "https://release.files.ghostty.org/libghostty-vt/{version}/ghostty-vt-{version}.xcframework.zip",
       "preserve_paths": [],
       "notes": "Embedded terminal emulator binary xcframework (verified via Ed25519 minisig)"
     },
@@ -28,7 +28,9 @@
       "vendor_path": "Vendor/glslang",
       "license": "BSD-3-Clause / Apache-2.0 / MIT",
       "download_url": "https://github.com/KhronosGroup/glslang/archive/refs/tags/{version}.tar.gz",
-      "preserve_paths": ["krama-generated"],
+      "preserve_paths": [
+        "krama-generated"
+      ],
       "notes": "GLSL to SPIR-V front-end (Vulkan SDK tag)"
     },
     {
@@ -42,7 +44,9 @@
       "vendor_path": "Vendor/SPIRV-Cross",
       "license": "Apache-2.0 / MIT",
       "download_url": "https://github.com/KhronosGroup/SPIRV-Cross/archive/refs/tags/{version}.tar.gz",
-      "preserve_paths": ["krama-include"],
+      "preserve_paths": [
+        "krama-include"
+      ],
       "notes": "SPIR-V to Metal Shading Language compiler (Vulkan SDK tag)"
     },
     {
@@ -70,7 +74,9 @@
       "vendor_path": "Vendor/tree-sitter-glsl",
       "license": "MIT",
       "download_url": "https://github.com/tree-sitter-grammars/tree-sitter-glsl/archive/refs/tags/v{version}.tar.gz",
-      "preserve_paths": ["krama-include"],
+      "preserve_paths": [
+        "krama-include"
+      ],
       "notes": "GLSL/ISF grammar for the live shader editor"
     },
     {
@@ -84,7 +90,9 @@
       "vendor_path": "Vendor/Syphon",
       "license": "BSD-3-Clause",
       "download_url": "https://github.com/Syphon/Syphon-Framework/archive/refs/tags/{version}.tar.gz",
-      "preserve_paths": ["include"],
+      "preserve_paths": [
+        "include"
+      ],
       "manual_patch": true,
       "notes": "Inter-application GPU frame sharing (IOSurface/Metal)"
     },
@@ -99,7 +107,9 @@
       "vendor_path": "Vendor/Satin",
       "license": "MIT",
       "download_url": "https://github.com/Fabric-Project/Satin/archive/{version}.tar.gz",
-      "preserve_paths": ["KRAMA_PATCHES.md"],
+      "preserve_paths": [
+        "KRAMA_PATCHES.md"
+      ],
       "manual_patch": true,
       "notes": "3D PBR Metal renderer (carries Krama patches documented in Vendor/Satin/KRAMA_PATCHES.md)"
     },
@@ -123,7 +133,7 @@
       "strategy": "release",
       "tag_prefix": "",
       "strip_prefix": "",
-      "pinned": "0.13.10",
+      "pinned": "0.13.15",
       "sha256": "",
       "vendor_path": "Sources/KramaCommands/RuntimeManager.swift",
       "license": "MIT / Apache-2.0",

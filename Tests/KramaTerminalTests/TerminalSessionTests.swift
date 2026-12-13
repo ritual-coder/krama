@@ -197,5 +197,5 @@ private func rows(_ s: TerminalSession) -> [String] {
 }
 
 @Test func linkedGhosttyVersionMatchesPinnedRelease() {
-    #expect(TerminalSession.linkedGhosttyVersion == "1.0.2")
+    #expect(TerminalSession.linkedGhosttyVersion == "1.1.0")
 }

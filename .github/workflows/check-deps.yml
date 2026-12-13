@@ -16,7 +16,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Run dependency audit
         id: audit
@@ -32,7 +32,7 @@ jobs:
           echo "exit_code=$RC" >> "$GITHUB_OUTPUT"
 
       - name: Open or update GitHub Issue when updates exist
-        uses: actions/github-script@v7
+        uses: actions/github-script@v9
         with:
           script: |
             const fs = require('fs');

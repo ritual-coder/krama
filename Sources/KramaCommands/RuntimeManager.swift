@@ -11,7 +11,7 @@ public final class HermeticRuntimeManager: Sendable {
 
         public var pinnedVersion: String {
             switch self {
-            case .uv: return "0.13.10"
+            case .uv: return "0.13.15"
             case .bun: return "1.4.5"
             }
         }

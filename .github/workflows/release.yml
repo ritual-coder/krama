@@ -17,10 +17,21 @@ permissions:
 jobs:
   build-and-release:
     name: Build & Publish macOS arm64 DMG
-    runs-on: macos-15
+    runs-on: macos-26
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
+
+      - name: Select Xcode with Swift 6.2+
+        run: |
+          if ! swift --version | grep -qE "Swift version 6\.([2-9]|[1-9][0-9])"; then
+            CANDIDATE=$(ls -d /Applications/Xcode_26*.app /Applications/Xcode.app 2>/dev/null | sort -V | tail -n 1 || true)
+            if [[ -n "$CANDIDATE" ]]; then
+              sudo xcode-select -s "$CANDIDATE/Contents/Developer"
+            fi
+          fi
+          xcodebuild -version
+          swift --version
 
       - name: Resolve version
         id: ver
@@ -44,7 +55,7 @@ jobs:
         run: ./Scripts/package-dmg.sh --version "${{ steps.ver.outputs.version }}" --build-number "${{ github.run_number }}"
 
       - name: Publish GitHub Release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ steps.ver.outputs.tag }}
           name: Krama ${{ steps.ver.outputs.tag }}
