@@ -1818,8 +1818,10 @@ import Testing
     graph.disconnect(from: s2, "geo", to: r, "geometry")
     let remaining = graph.snapshot.wires.filter { $0.to == r && $0.toPort == "geometry" }
     #expect(remaining.count == 2)
-    #expect(remaining.contains(where: { $0.from == s1 && $0.fromPort == "geo" && $0.to == r && $0.toPort == "geometry" }))
-    #expect(remaining.contains(where: { $0.from == sp && $0.fromPort == "geo" && $0.to == r && $0.toPort == "geometry" }))
+    let hasS1Wire = remaining.contains { $0.from == s1 && $0.fromPort == "geo" && $0.to == r && $0.toPort == "geometry" }
+    let hasSpWire = remaining.contains { $0.from == sp && $0.fromPort == "geo" && $0.to == r && $0.toPort == "geometry" }
+    #expect(hasS1Wire)
+    #expect(hasSpWire)
 
     // 2. Merge3DNode combines multiple meshes + splat and bakes combined ModelSceneData
     let context = try RenderContext()
