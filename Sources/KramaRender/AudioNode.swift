@@ -807,9 +807,9 @@ public final class AudioNode: CanvasNode {
         { buffer, _ in analyzer.process(buffer) }
     }
 
-    deinit {
+    isolated deinit {
         decodeTask?.cancel()
-        // AVAudioEngine and its nodes are safe to stop from any thread.
+        // AVAudioEngine and its nodes are safe to stop on the main actor.
         eq.removeTap(onBus: 0)
         engine.stop()
     }

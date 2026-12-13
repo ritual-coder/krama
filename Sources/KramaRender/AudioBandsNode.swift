@@ -337,7 +337,7 @@ public final class AudioBandsNode: CanvasNode, StatusBadgeProviding, DefaultValu
         updateStatusBadge()
     }
 
-    deinit {
+    isolated deinit {
         micEngine?.inputNode.removeTap(onBus: 0)
         micEngine?.stop()
     }
