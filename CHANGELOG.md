@@ -2,6 +2,16 @@
 
 All notable changes to Krama are documented here.
 
+## [0.1.1] — Dependency Updates & Swift 6.3 / CI Polish
+
+### Updates & Compatibility
+- Updated embedded terminal core **`libghostty-vt`** `1.0.2` → **`1.1.0`** (verified via Ed25519 + BLAKE2b-512 minisign signature).
+- Updated pinned **`uv`** hermetic runtime `0.13.10` → **`0.13.15`**.
+- Fixed clean `git clone` builds by tracking `Vendor/SPIRV-Cross/krama-include/README.txt`.
+- Full **Xcode 26.6 / Swift 6.3 / macOS 26.5 SDK** compatibility (`KramaCore.RGBColor` disambiguation, `isolated deinit` for `AVAudioEngine`, Catmull-Rom SIMD split, explicit `CGFloat` color tuples, `#expect` predicate extraction).
+- Fixed `SyncHTTP.send` timeout classification so `URLError.timedOut` consistently maps to `HTTPError.timedOut`.
+- Upgraded GitHub Actions CI, Release DMG, and Dependency Audit workflows to `macos-26` (Apple Silicon) and Node 24 actions.
+
 ## [0.1.0] — Initial Public Release
 
 ### Studio & Lenses
