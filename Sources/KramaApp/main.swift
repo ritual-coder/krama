@@ -400,16 +400,19 @@ final class CanvasView: NSView {
     func makeTag(_ name: String, kind: String = "document", centered: Bool = false) -> (normal: MTLTexture, selected: MTLTexture)? {
         let scale = window?.backingScaleFactor ?? 2
         let pal = activePalette
-        let fg: (r: CGFloat, g: CGFloat, b: CGFloat) = (pal.text.r, pal.text.g, pal.text.b)
+        let fg: (r: CGFloat, g: CGFloat, b: CGFloat) = (CGFloat(pal.text.r), CGFloat(pal.text.g), CGFloat(pal.text.b))
         if centered {
+            let accentTuple: (r: CGFloat, g: CGFloat, b: CGFloat) = (CGFloat(pal.accent.r), CGFloat(pal.accent.g), CGFloat(pal.accent.b))
             guard let normal = try? makeLabelTexture(name, context: context, scale: scale, background: nil, textColor: fg, shadow: labelShadow, centered: true),
                   let selected = try? makeLabelTexture(name, context: context, scale: scale, background: nil, textColor: fg,
-                                                       underline: (pal.accent.r, pal.accent.g, pal.accent.b), shadow: labelShadow, centered: true) else { return nil }
+                                                       underline: accentTuple, shadow: labelShadow, centered: true) else { return nil }
             return (normal, selected)
         }
         let cat = pal.patchbayCategoryColor(forKind: kind)
-        let dot: (r: CGFloat, g: CGFloat, b: CGFloat) = (cat.r, cat.g, cat.b)
-        let sel = config.nodeColorMode == .full ? dot : (pal.accent.r, pal.accent.g, pal.accent.b)
+        let dot: (r: CGFloat, g: CGFloat, b: CGFloat) = (CGFloat(cat.r), CGFloat(cat.g), CGFloat(cat.b))
+        let sel: (r: CGFloat, g: CGFloat, b: CGFloat) = config.nodeColorMode == .full
+            ? dot
+            : (CGFloat(pal.accent.r), CGFloat(pal.accent.g), CGFloat(pal.accent.b))
         let badge = shortKindBadge(for: kind)
 
         if config.paneStyle == .header {
@@ -425,15 +428,17 @@ final class CanvasView: NSView {
         } else {
             let borderNorm: (r: CGFloat, g: CGFloat, b: CGFloat, a: CGFloat) = config.nodeColorMode == .full
                 ? (dot.r, dot.g, dot.b, 0.65)
-                : (pal.line.r, pal.line.g, pal.line.b, 0.90)
+                : (CGFloat(pal.line.r), CGFloat(pal.line.g), CGFloat(pal.line.b), 0.90)
+            let chassisBg: (r: CGFloat, g: CGFloat, b: CGFloat, a: CGFloat) = (CGFloat(pal.chassis.r), CGFloat(pal.chassis.g), CGFloat(pal.chassis.b), 0.86)
+            let raisedBg: (r: CGFloat, g: CGFloat, b: CGFloat, a: CGFloat) = (CGFloat(pal.raised.r), CGFloat(pal.raised.g), CGFloat(pal.raised.b), 0.94)
             guard let normal = try? makePaneBadgeTexture(
                     name, kindBadge: badge, dotColor: dot,
-                    background: (pal.chassis.r, pal.chassis.g, pal.chassis.b, 0.86),
+                    background: chassisBg,
                     borderColor: borderNorm,
                     textColor: fg, badgeColor: dot, cornerRadius: 4, context: context, scale: scale),
                   let selected = try? makePaneBadgeTexture(
                     name, kindBadge: badge, dotColor: dot,
-                    background: (pal.raised.r, pal.raised.g, pal.raised.b, 0.94),
+                    background: raisedBg,
                     borderColor: (sel.r, sel.g, sel.b, 0.95),
                     textColor: fg, badgeColor: sel, cornerRadius: 4, context: context, scale: scale) else { return nil }
             return (normal, selected)
